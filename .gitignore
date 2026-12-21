@@ -1,0 +1,10 @@
+node_modules/
+dist/
+.venv/
+__pycache__/
+*.py[cod]
+backend/pulseroute.db
+*.sqlite
+*.sqlite3
+.env
+.DS_Store
