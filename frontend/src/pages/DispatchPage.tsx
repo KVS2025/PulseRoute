@@ -13,7 +13,9 @@ import {
 } from "lucide-react";
 import CityMap from "../components/CityMap";
 import HospitalCard from "../components/HospitalCard";
+import VoiceIntakeBar from "../components/VoiceIntakeBar";
 import { api, type Ambulance, type Hospital, type Recommendation } from "../lib/api";
+import type { VoiceParseResult } from "../lib/voiceIntake";
 
 const specialities = [
   ["Cardiology", "Heart-related concern"],
@@ -52,7 +54,11 @@ export default function DispatchPage({ hospitals, ambulances, onWorkflowUpdate, 
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const verifiedCount = recommendations.filter((item) => item.eligible && item.status === "verified").length;
-  const pickup: [number, number] = useMemo(() => [Number(latitude), Number(longitude)], [latitude, longitude]);
+  const pickup: [number, number] | undefined = useMemo(() => {
+    const lat = Number(latitude);
+    const lng = Number(longitude);
+    return Number.isFinite(lat) && Number.isFinite(lng) ? [lat, lng] : undefined;
+  }, [latitude, longitude]);
 
   useEffect(() => {
     if (ambulanceId || ambulances.length === 0) return;
@@ -84,6 +90,14 @@ export default function DispatchPage({ hospitals, ambulances, onWorkflowUpdate, 
       () => setError("Location permission was denied. Enter the pickup point manually."),
       { enableHighAccuracy: true, timeout: 8000, maximumAge: 60_000 },
     );
+  }
+
+  function applyVoiceInput(parsed: VoiceParseResult) {
+    if (parsed.ambulanceId) chooseAmbulance(parsed.ambulanceId);
+    if (parsed.speciality) setSpeciality(parsed.speciality);
+    if (parsed.severity) setSeverity(parsed.severity);
+    if (parsed.condition) setCondition(parsed.condition);
+    if (parsed.useGps) useLocation();
   }
 
   async function findHospitals(event: React.FormEvent<HTMLFormElement>) {
@@ -146,6 +160,8 @@ export default function DispatchPage({ hospitals, ambulances, onWorkflowUpdate, 
 
       <div className="dispatch-layout">
         <form className="panel dispatch-form" onSubmit={findHospitals}>
+          <VoiceIntakeBar ambulances={ambulances} onApply={applyVoiceInput} disabled={busy} />
+          <div className="form-divider" />
           <div className="form-section">
             <div className="form-step"><span>01</span><div><h2>Pickup & unit</h2><p>Use the assigned unit location or enter pickup coordinates.</p></div></div>
             <label className="field-label" htmlFor="ambulance">Assigned ambulance</label>
@@ -185,8 +201,18 @@ export default function DispatchPage({ hospitals, ambulances, onWorkflowUpdate, 
         <div className="dispatch-side">
           <article className="panel route-panel">
             <div className="panel-heading panel-heading--compact"><div><div className="panel-kicker"><Navigation size={13} /> MUMBAI ROUTE INTELLIGENCE</div><h2>{selectedHospital ? "Destination preview" : "Pickup area"}</h2></div><span className="simulated-chip">SIMULATED DATA</span></div>
-            <CityMap hospitals={hospitals} ambulances={ambulances} pickup={pickup} recommendations={recommendations} selectedHospital={selectedHospital} />
-            <div className="route-panel__footer"><span><span className="map-live-dot" />OSM base map</span><span title="OpenStreetMap tile requests reveal the approximate visible area. Exact coordinates are not sent to a route service.">Tile provider sees map area</span><span>ETA is not live traffic</span></div>
+            <CityMap
+              hospitals={hospitals}
+              ambulances={ambulances}
+              pickup={pickup}
+              recommendations={recommendations}
+              selectedHospital={selectedHospital}
+              onSelectHospital={(id) => {
+                const match = recommendations.find((item) => item.hospital_id === id);
+                if (match) setSelectedHospital(match);
+              }}
+            />
+            <div className="route-panel__footer"><span><span className="map-live-dot" />Road routing via OSRM</span><span>Direct-line fallback if offline</span><span>No live traffic feed</span></div>
           </article>
 
           {recommendations.length > 0 ? (

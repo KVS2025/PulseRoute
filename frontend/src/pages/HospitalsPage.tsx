@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { motion } from "framer-motion";
 import { Activity, AlertTriangle, ArrowUpRight, MapPinned, Search, ShieldCheck } from "lucide-react";
 import CityMap from "../components/CityMap";
@@ -9,6 +9,13 @@ type Props = { hospitals: Hospital[]; ambulances: Ambulance[] };
 
 export default function HospitalsPage({ hospitals, ambulances }: Props) {
   const [query, setQuery] = useState("");
+  const [focusHospitalId, setFocusHospitalId] = useState<string | null>(null);
+  const mapPanelRef = useRef<HTMLElement | null>(null);
+
+  function viewOnMap(hospitalId: string) {
+    setFocusHospitalId(hospitalId);
+    mapPanelRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+  }
   const filtered = hospitals.filter((hospital) =>
     `${hospital.name} ${hospital.ward} ${hospital.specialities.join(" ")}`.toLowerCase().includes(query.toLowerCase()),
   );
@@ -18,9 +25,9 @@ export default function HospitalsPage({ hospitals, ambulances }: Props) {
         <div><div className="eyebrow"><span className="eyebrow-mark" /> FACILITY INTELLIGENCE</div><h1>Hospital network</h1><p>Readiness snapshots for simulated facilities across Greater Mumbai.</p></div>
         <span className="simulation-label"><span className="simulation-dot" /> SIMULATED FACILITIES</span>
       </section>
-      <article className="panel hospitals-map-panel">
+      <article className="panel hospitals-map-panel" ref={mapPanelRef}>
         <div className="panel-heading"><div><div className="panel-kicker"><MapPinned size={13} /> GEOSPATIAL OVERVIEW</div><h2>Connected care network</h2></div><span className="count-pill">{hospitals.length} facilities</span></div>
-        <CityMap hospitals={hospitals} ambulances={ambulances} />
+        <CityMap hospitals={hospitals} ambulances={ambulances} focusHospitalId={focusHospitalId} />
       </article>
       <section className="panel hospital-directory">
         <div className="directory-heading">
@@ -37,7 +44,7 @@ export default function HospitalsPage({ hospitals, ambulances }: Props) {
               <div className="readiness-cell"><strong>{hospital.confidence}%</strong><small>Confidence</small></div>
               <div className="readiness-cell"><strong>{timeAgo(hospital.updated_at)}</strong><small>Updated</small></div>
               <span className={`status-tag ${hospital.stale || !hospital.general_emergency_verified ? "status-tag--warning" : "status-tag--good"}`}>{hospital.stale || !hospital.general_emergency_verified ? "Verify" : "Reported"}</span>
-              <button className="icon-button" aria-label={`View ${hospital.name}`} title="Facility detail"><ArrowUpRight size={15} /></button>
+              <button className="icon-button" onClick={() => viewOnMap(hospital.id)} aria-label={`View ${hospital.name} on map`} title="Focus on map"><ArrowUpRight size={15} /></button>
             </motion.article>
           ))}
           {filtered.length === 0 && <div className="empty-directory">No facilities match “{query}”.</div>}
