@@ -33,6 +33,13 @@ An interactive Mumbai dispatch prototype for comparing **simulated** hospital ca
 > [!CAUTION]
 > **Demo only—not for real clinical or dispatch decisions.** Facilities, resources, readiness, ambulance locations, estimates and statistics are synthetic. PulseRoute is not a diagnostic or validated triage system and does not provide live navigation or emergency-service integration.
 
+## Live Demo
+
+- **Frontend (Vercel):** https://pulse-route-ten.vercel.app/
+- **Backend API (Render):** https://pulseroute-d5vo.onrender.com/ (Docs: https://pulseroute-d5vo.onrender.com/docs)
+
+> Render free-tier instances may sleep when idle—the first request can take ~30 seconds to wake up.
+
 ## What it does
 
 - 🚑 **Dispatch:** select a demo ambulance, enter or locate pickup coordinates, and report an observed concern—or choose **Not Sure / Unknown**.
@@ -155,9 +162,10 @@ No `.env` loader is installed. Set variables in the server process:
 | Variable | Default | Purpose |
 |---|---|---|
 | `PULSEROUTE_DATABASE_URL` | `backend/pulseroute.db` | SQLAlchemy database URL; SQLite is supported out of the box. |
-| `VITE_API_URL` | `http://localhost:8000` | Frontend API base URL. Vite variables are public in the built client—never put secrets here. |
+| `PULSEROUTE_CORS_ORIGINS` | `""` | Optional comma-separated extra allowed origins appended to the defaults. |
+| `VITE_API_URL` | `https://pulseroute-d5vo.onrender.com` | Frontend API base URL (set to `http://localhost:8000` for local backend dev). Vite variables are public in the built client—never put secrets here. |
 
-Backend CORS currently allows only `localhost:5173` and `127.0.0.1:5173`.
+Backend CORS allows `https://pulse-route-ten.vercel.app`, `http://localhost:5173`, and `http://127.0.0.1:5173` by default.
 
 ## API
 

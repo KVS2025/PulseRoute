@@ -1,4 +1,6 @@
-export const API_URL = import.meta.env.VITE_API_URL ?? "http://localhost:8000";
+const DEFAULT_API_URL = "https://pulseroute-d5vo.onrender.com";
+
+export const API_URL = (import.meta.env.VITE_API_URL || DEFAULT_API_URL).replace(/\/+$/, "");
 
 export type Hospital = {
   id: string;
@@ -82,7 +84,7 @@ export async function api<T>(path: string, init?: RequestInit): Promise<T> {
       },
     });
   } catch {
-    throw new Error("PulseRoute API is unavailable. Start the backend and retry.");
+    throw new Error("PulseRoute API is unavailable. If the Render server is waking up, wait ~30 seconds and retry.");
   }
 
   if (!response.ok) {

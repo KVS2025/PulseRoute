@@ -1,3 +1,4 @@
+import os
 from datetime import datetime, timezone
 from uuid import uuid4
 
@@ -18,9 +19,21 @@ app = FastAPI(
     description="Simulated emergency coordination and hospital readiness prototype.",
     version="0.1.0",
 )
+DEFAULT_ORIGINS = [
+    "https://pulse-route-ten.vercel.app",
+    "http://localhost:5173",
+    "http://127.0.0.1:5173",
+]
+extra_origins = [
+    origin.strip().rstrip("/")
+    for origin in os.getenv("PULSEROUTE_CORS_ORIGINS", "").split(",")
+    if origin.strip()
+]
+allow_origins = list(dict.fromkeys([*DEFAULT_ORIGINS, *extra_origins]))
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
+    allow_origins=allow_origins,
     allow_methods=["*"],
     allow_headers=["*"],
 )
@@ -71,6 +84,17 @@ def hospital_payload(hospital: Hospital) -> dict:
         "updated_at": hospital.updated_at.isoformat(),
         "stale": age_hours > 24,
         "resources": {resource.name: resource.available for resource in hospital.resources},
+    }
+
+
+@app.get("/")
+def root() -> dict:
+    return {
+        "service": "PulseRoute API",
+        "status": "ok",
+        "data_mode": "SIMULATED",
+        "docs": "/docs",
+        "health": "/api/health",
     }
 
 
